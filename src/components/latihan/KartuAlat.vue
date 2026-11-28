@@ -1,26 +1,44 @@
 <!-- src/components/latihan/KartuAlat.vue -->
 <script setup>
-// Props: data yang dikirim dari komponen induk
-defineProps({
+import { computed } from 'vue'
+
+const props = defineProps({
   kode: { type: String, required: true },
   nama: { type: String, required: true },
   tersedia: { type: Number, default: 0 },
   total: { type: Number, default: 0 },
+  kondisi: { type: String, default: 'baik' },
 })
-// Emit: cara komponen anak "memberi tahu" induknya
-const emit = defineEmits(['pinjam'])
+
+const emit = defineEmits(['pinjam', 'kembali'])
+
+// Peta kondisi → teks label dan nama kelas warna
+const petaKondisi = {
+  baik: { teks: 'Baik', kelas: 'kondisi-baik' },
+  rusak_ringan: { teks: 'Rusak ringan', kelas: 'kondisi-ringan' },
+  rusak_berat: { teks: 'Rusak berat', kelas: 'kondisi-berat' },
+}
+const labelKondisi = computed(() => petaKondisi[props.kondisi] ?? petaKondisi.baik)
 </script>
+
 <template>
   <article class="kartu" :class="{ habis: tersedia === 0 }">
     <span class="kode">{{ kode }}</span>
     <h3>{{ nama }}</h3>
+    <span class="label-kondisi" :class="labelKondisi.kelas">{{ labelKondisi.teks }}</span>
     <p>
       Tersedia <strong>{{ tersedia }}</strong> dari {{ total }} unit
     </p>
     <p v-if="tersedia === 0" class="label-habis">Stok habis</p>
-    <button :disabled="tersedia === 0" @click="emit('pinjam', kode)">Pinjam 1 unit</button>
+    <div class="aksi">
+      <button :disabled="tersedia === 0" @click="emit('pinjam', kode)">Pinjam 1 unit</button>
+      <button class="kembali" :disabled="tersedia >= total" @click="emit('kembali', kode)">
+        Kembalikan 1 unit
+      </button>
+    </div>
   </article>
 </template>
+
 <style scoped>
 .kartu {
   border: 1px solid #e2e8f0;
@@ -42,6 +60,30 @@ h3 {
   color: #b91c1c;
   font-weight: 600;
 }
+.label-kondisi {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.kondisi-baik {
+  background: #dcfce7;
+  color: #15803d;
+}
+.kondisi-ringan {
+  background: #fef3c7;
+  color: #b45309;
+}
+.kondisi-berat {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+.aksi {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
 button {
   margin-top: 8px;
   padding: 8px 12px;
@@ -50,6 +92,9 @@ button {
   background: #0e7c66;
   color: #fff;
   cursor: pointer;
+}
+button.kembali {
+  background: #475569;
 }
 button:disabled {
   background: #94a3b8;

@@ -1,8 +1,9 @@
-<!-- src/components/layout/AppTopbar.vue (versi Modul 5) -->
+<!-- src/components/layout/AppTopbar.vue (versi Modul 5 + breadcrumb) -->
 <script setup>
 import { useRouter } from 'vue-router'
 import AppIcon from '@/components/base/AppIcon.vue'
 import StatusBadge from '@/components/base/StatusBadge.vue'
+import AppBreadcrumb from '@/components/layout/AppBreadcrumb.vue'
 
 defineProps({ title: { type: String, default: '' } })
 const emit = defineEmits(['toggle-menu'])
@@ -22,7 +23,10 @@ function keluar() {
     <button class="menu-btn" aria-label="Buka menu" @click="emit('toggle-menu')">
       <AppIcon name="menu" />
     </button>
-    <h2 class="title">{{ title }}</h2>
+    <div class="heading">
+      <h2 class="title">{{ title }}</h2>
+      <AppBreadcrumb />
+    </div>
     <div class="user">
       <div class="user-info">
         <strong>{{ user.name }}</strong>
@@ -57,10 +61,15 @@ function keluar() {
   cursor: pointer;
   color: var(--color-text);
 }
+.heading {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
 .title {
   font-size: var(--font-size-md);
   font-weight: 600;
-  color: var(--color-text-muted);
+  color: var(--color-text);
 }
 .user {
   margin-left: auto;

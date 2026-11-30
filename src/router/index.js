@@ -1,4 +1,4 @@
-// src/router/index.js (versi Modul 5)
+// src/router/index.js (Modul 5 + tugas mandiri)
 import { createRouter, createWebHistory } from 'vue-router'
 import AppLayout from '@/layouts/AppLayout.vue'
 import LoginView from '@/views/LoginView.vue'
@@ -26,14 +26,14 @@ const routes = [
         path: 'alat/tambah',
         name: 'alat-tambah',
         component: () => import('@/views/alat/AlatFormView.vue'),
-        meta: { title: 'Tambah Alat' },
+        meta: { title: 'Tambah Alat', parent: { title: 'Data Alat', to: '/alat' } },
       },
       {
         path: 'alat/:id/ubah',
         name: 'alat-ubah',
         component: () => import('@/views/alat/AlatFormView.vue'),
         props: true,
-        meta: { title: 'Ubah Alat' },
+        meta: { title: 'Ubah Alat', parent: { title: 'Data Alat', to: '/alat' } },
       },
       {
         path: 'kategori',
@@ -51,7 +51,13 @@ const routes = [
         path: 'peminjaman/tambah',
         name: 'peminjaman-tambah',
         component: () => import('@/views/peminjaman/PeminjamanFormView.vue'),
-        meta: { title: 'Catat Peminjaman' },
+        meta: { title: 'Catat Peminjaman', parent: { title: 'Peminjaman', to: '/peminjaman' } },
+      },
+      {
+        path: 'profil',
+        name: 'profil',
+        component: () => import('@/views/ProfilView.vue'),
+        meta: { title: 'Profil' },
       },
     ],
   },

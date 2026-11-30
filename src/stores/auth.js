@@ -11,6 +11,14 @@ export const useAuthStore = defineStore('auth', () => {
   const isLoggedIn = computed(() => Boolean(token.value))
   const isAdmin = computed(() => user.value?.role === 'admin')
 
+  // Inisial untuk avatar: "Admin Laboratorium" -> "AL"; satu kata "Budi" -> "BU"
+  const inisial = computed(() => {
+    const kata = (user.value?.name ?? '').trim().split(/\s+/).filter(Boolean)
+    if (kata.length === 0) return ''
+    if (kata.length === 1) return kata[0].slice(0, 2).toUpperCase()
+    return (kata[0][0] + kata[1][0]).toUpperCase()
+  })
+
   async function login(email, password) {
     const hasil = await authService.login(email, password)
     token.value = hasil.token
@@ -31,5 +39,5 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  return { token, user, isLoggedIn, isAdmin, login, logout }
+  return { token, user, isLoggedIn, isAdmin, inisial, login, logout }
 })

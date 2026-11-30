@@ -1,4 +1,4 @@
-<!-- src/components/layout/AppTopbar.vue (versi akhir Modul 6) -->
+<!-- src/components/layout/AppTopbar.vue (versi akhir Modul 6 + tugas mandiri) -->
 <script setup>
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
@@ -32,7 +32,7 @@ async function keluar() {
         <strong>{{ auth.user?.name }}</strong>
         <StatusBadge v-if="auth.user" :value="auth.user.role" />
       </div>
-      <div class="avatar" aria-hidden="true">{{ auth.user?.name?.charAt(0) }}</div>
+      <div class="avatar" aria-hidden="true">{{ auth.inisial }}</div>
       <button class="logout" title="Keluar" @click="keluar">
         <AppIcon name="logout" />
         <span>Keluar</span>
@@ -92,6 +92,8 @@ async function keluar() {
   display: grid;
   place-items: center;
   font-weight: 700;
+  font-size: var(--font-size-xs);
+  letter-spacing: 0.02em;
 }
 .logout {
   display: flex;

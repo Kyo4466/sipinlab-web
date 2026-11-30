@@ -1,14 +1,16 @@
-// src/router/index.js (Modul 5 + tugas mandiri)
+// src/router/index.js (versi akhir Modul 6)
 import { createRouter, createWebHistory } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
 import AppLayout from '@/layouts/AppLayout.vue'
 import LoginView from '@/views/LoginView.vue'
 
 const routes = [
-  { path: '/login', name: 'login', component: LoginView, meta: { title: 'Masuk' } },
+  { path: '/login', name: 'login', component: LoginView, meta: { title: 'Masuk', guest: true } },
   {
     // Semua halaman di dalam "children" memakai AppLayout (menu samping + bilah atas)
     path: '/',
     component: AppLayout,
+    meta: { requiresAuth: true },
     children: [
       {
         path: '',
@@ -73,6 +75,17 @@ const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes,
   scrollBehavior: () => ({ top: 0 }), // gulir ke atas setiap pindah halaman
+})
+
+// Penjaga navigasi: dijalankan sebelum setiap perpindahan halaman
+router.beforeEach((to) => {
+  const auth = useAuthStore()
+  if (to.matched.some((r) => r.meta.requiresAuth) && !auth.isLoggedIn) {
+    return { name: 'login', query: { redirect: to.fullPath } }
+  }
+  if (to.meta.guest && auth.isLoggedIn) {
+    return { name: 'dashboard' }
+  }
 })
 
 // Ubah judul tab peramban sesuai halaman

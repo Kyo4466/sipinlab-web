@@ -1,15 +1,17 @@
-<!-- src/views/LoginView.vue (versi Modul 4) -->
+<!-- src/views/LoginView.vue (versi Modul 5) -->
 <script setup>
 import { reactive } from 'vue'
+import { useRouter } from 'vue-router'
 import BaseInput from '@/components/base/BaseInput.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import logo from '@/assets/logo.svg'
 
+const router = useRouter()
 const form = reactive({ email: '', password: '' })
 
-// Sementara hanya menampilkan isian. Proses masuk ke API dibuat di Modul 6.
+// Modul 5: langsung pindah ke dasbor. Modul 6: diganti pemanggilan API login.
 function masuk() {
-  alert(`Surel: ${form.email}\nProses masuk ke API dibuat di Modul 6.`)
+  router.push({ name: 'dashboard' })
 }
 </script>
 
@@ -25,6 +27,7 @@ function masuk() {
         <li>Ketahui peminjaman yang terlambat</li>
       </ul>
     </section>
+
     <section class="form-panel">
       <form class="login-card" @submit.prevent="masuk">
         <h2>Masuk</h2>

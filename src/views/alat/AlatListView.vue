@@ -1,10 +1,11 @@
-<!-- src/views/alat/AlatListView.vue (versi Modul 7) -->
+<!-- src/views/alat/AlatListView.vue (Modul 7 + tugas mandiri) -->
 <script setup>
 import { onMounted, reactive, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { getAlat } from '@/services/alatService'
 import { getKategori } from '@/services/kategoriService'
 import { pesanGalat } from '@/utils/errors'
+import { opsiKondisi } from '@/utils/format'
 import AppIcon from '@/components/base/AppIcon.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseInput from '@/components/base/BaseInput.vue'
@@ -15,6 +16,7 @@ import EmptyState from '@/components/base/EmptyState.vue'
 import AlertMessage from '@/components/base/AlertMessage.vue'
 
 const router = useRouter()
+const route = useRoute()
 
 const daftarAlat = ref([])
 const meta = ref({ current_page: 1, last_page: 1, total: 0 })
@@ -22,10 +24,27 @@ const opsiKategori = ref([])
 const loading = ref(false)
 const galat = ref('')
 
-// Parameter pencarian yang dikirim ke API
-const filter = reactive({ search: '', kategori_id: '', page: 1 })
+// Nilai awal filter dibaca dari URL, sehingga tetap berlaku setelah halaman dimuat ulang
+const filter = reactive({
+  search: route.query.search ?? '',
+  kategori_id: route.query.kategori_id ? Number(route.query.kategori_id) : '',
+  kondisi: route.query.kondisi ?? '',
+  page: Number(route.query.page) || 1,
+})
+
+// Tulis filter yang sedang aktif ke URL. Nilai kosong tidak ikut ditulis.
+// replace (bukan push) agar tombol Back tidak menumpuk riwayat setiap ganti filter.
+function sinkronUrl() {
+  const query = {}
+  if (filter.search) query.search = filter.search
+  if (filter.kategori_id) query.kategori_id = filter.kategori_id
+  if (filter.kondisi) query.kondisi = filter.kondisi
+  if (filter.page > 1) query.page = filter.page
+  router.replace({ query })
+}
 
 async function muatAlat() {
+  sinkronUrl()
   loading.value = true
   galat.value = ''
   try {
@@ -40,8 +59,12 @@ async function muatAlat() {
 }
 
 async function muatKategori() {
-  const kategori = await getKategori()
-  opsiKategori.value = kategori.map((k) => ({ value: k.id, label: k.nama }))
+  try {
+    const kategori = await getKategori()
+    opsiKategori.value = kategori.map((k) => ({ value: k.id, label: k.nama }))
+  } catch (error) {
+    galat.value = pesanGalat(error)
+  }
 }
 
 // Debounce: tunggu 400 ms setelah pengguna berhenti mengetik baru memanggil API
@@ -57,13 +80,11 @@ watch(
   },
 )
 
-watch(
-  () => filter.kategori_id,
-  () => {
-    filter.page = 1
-    muatAlat()
-  },
-)
+// Filter kategori dan kondisi langsung memuat ulang dari halaman pertama
+watch([() => filter.kategori_id, () => filter.kondisi], () => {
+  filter.page = 1
+  muatAlat()
+})
 
 function gantiHalaman(halaman) {
   filter.page = halaman
@@ -96,6 +117,7 @@ onMounted(() => {
           :options="opsiKategori"
           placeholder="Semua kategori"
         />
+        <BaseSelect v-model="filter.kondisi" :options="opsiKondisi" placeholder="Semua kondisi" />
       </div>
 
       <AlertMessage :message="galat" />
@@ -124,7 +146,9 @@ onMounted(() => {
               <td>{{ alat.kategori?.nama }}</td>
               <td>{{ alat.lokasi }}</td>
               <td class="text-right">
-                <strong>{{ alat.jumlah_tersedia }}</strong>
+                <strong :class="{ habis: alat.jumlah_tersedia === 0 }">
+                  {{ alat.jumlah_tersedia }}
+                </strong>
                 <span class="text-muted"> / {{ alat.jumlah_total }}</span>
               </td>
               <td><StatusBadge :value="alat.kondisi" /></td>
@@ -135,7 +159,7 @@ onMounted(() => {
 
       <EmptyState
         v-if="!loading && !galat && daftarAlat.length === 0"
-        message="Coba ubah kata kunci atau filter kategori."
+        message="Coba ubah kata kunci atau filter."
       />
 
       <PaginationBar :meta="meta" @change="gantiHalaman" />
@@ -146,6 +170,9 @@ onMounted(() => {
 <style scoped>
 .memuat {
   opacity: 0.5;
+}
+.habis {
+  color: var(--color-danger);
 }
 code {
   font-size: var(--font-size-xs);

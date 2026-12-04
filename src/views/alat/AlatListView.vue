@@ -1,8 +1,11 @@
-<!-- src/views/alat/AlatListView.vue (Modul 7 + tugas mandiri) -->
+<!-- src/views/alat/AlatListView.vue (versi lengkap: Modul 7, 8, dan tugas mandiri) -->
 <script setup>
 import { onMounted, reactive, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import { getAlat } from '@/services/alatService'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
+import { useToastStore } from '@/stores/toast'
+import { useConfirmStore } from '@/stores/confirm'
+import { deleteAlat, getAlat } from '@/services/alatService'
 import { getKategori } from '@/services/kategoriService'
 import { pesanGalat } from '@/utils/errors'
 import { opsiKondisi } from '@/utils/format'
@@ -17,6 +20,9 @@ import AlertMessage from '@/components/base/AlertMessage.vue'
 
 const router = useRouter()
 const route = useRoute()
+const auth = useAuthStore()
+const toast = useToastStore()
+const konfirmasi = useConfirmStore()
 
 const daftarAlat = ref([])
 const meta = ref({ current_page: 1, last_page: 1, total: 0 })
@@ -64,6 +70,23 @@ async function muatKategori() {
     opsiKategori.value = kategori.map((k) => ({ value: k.id, label: k.nama }))
   } catch (error) {
     galat.value = pesanGalat(error)
+  }
+}
+
+// Hapus alat: tombol hanya terlihat oleh admin, server tetap memeriksa peran (403)
+async function hapus(alat) {
+  const ya = await konfirmasi.tanya({
+    judul: 'Hapus alat?',
+    pesan: `Alat "${alat.nama}" akan dihapus. Tindakan ini tidak dapat dibatalkan.`,
+    labelYa: 'Hapus',
+  })
+  if (!ya) return
+  try {
+    const hasil = await deleteAlat(alat.id)
+    toast.success(hasil.message)
+    muatAlat()
+  } catch (error) {
+    toast.error(pesanGalat(error))
   }
 }
 
@@ -132,6 +155,7 @@ onMounted(() => {
               <th>Lokasi</th>
               <th class="text-right">Tersedia</th>
               <th>Kondisi</th>
+              <th class="text-right">Aksi</th>
             </tr>
           </thead>
           <tbody :class="{ memuat: loading }">
@@ -140,7 +164,9 @@ onMounted(() => {
                 <code>{{ alat.kode }}</code>
               </td>
               <td>
-                <strong>{{ alat.nama }}</strong>
+                <RouterLink :to="`/alat/${alat.id}`"
+                  ><strong>{{ alat.nama }}</strong></RouterLink
+                >
                 <div class="text-muted">{{ alat.merek }}</div>
               </td>
               <td>{{ alat.kategori?.nama }}</td>
@@ -152,6 +178,20 @@ onMounted(() => {
                 <span class="text-muted"> / {{ alat.jumlah_total }}</span>
               </td>
               <td><StatusBadge :value="alat.kondisi" /></td>
+              <td>
+                <div class="actions">
+                  <BaseButton
+                    variant="secondary"
+                    size="sm"
+                    @click="router.push(`/alat/${alat.id}/ubah`)"
+                  >
+                    <AppIcon name="edit" :size="16" /> Ubah
+                  </BaseButton>
+                  <BaseButton v-if="auth.isAdmin" variant="danger" size="sm" @click="hapus(alat)">
+                    <AppIcon name="trash" :size="16" /> Hapus
+                  </BaseButton>
+                </div>
+              </td>
             </tr>
           </tbody>
         </table>

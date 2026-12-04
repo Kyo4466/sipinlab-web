@@ -61,6 +61,13 @@ const routes = [
         component: () => import('@/views/ProfilView.vue'),
         meta: { title: 'Profil' },
       },
+      {
+        path: 'alat/:id(\\d+)',
+        name: 'alat-detail',
+        component: () => import('@/views/alat/AlatDetailView.vue'),
+        props: true,
+        meta: { title: 'Detail Alat', parent: { title: 'Data Alat', to: '/alat' } },
+      },
     ],
   },
   {

@@ -23,3 +23,14 @@ export const opsiKondisi = [
   { value: 'rusak_ringan', label: 'Rusak ringan' },
   { value: 'rusak_berat', label: 'Rusak berat' },
 ]
+
+// Jumlah hari keterlambatan dari tanggal rencana kembali sampai hari ini.
+// Mengembalikan 0 bila belum lewat batas.
+export function hariTerlambat(tanggalRencana) {
+  if (!tanggalRencana) return 0
+  const batas = new Date(`${tanggalRencana}T00:00:00`)
+  const hariIni = new Date()
+  hariIni.setHours(0, 0, 0, 0)
+  const selisih = Math.round((hariIni - batas) / 86400000)
+  return selisih > 0 ? selisih : 0
+}

@@ -71,6 +71,13 @@ const routes = [
     ],
   },
   {
+    path: '/peminjaman/:id/cetak',
+    name: 'peminjaman-cetak',
+    component: () => import('@/views/peminjaman/BuktiPeminjamanView.vue'),
+    props: true,
+    meta: { title: 'Bukti Peminjaman', requiresAuth: true },
+  },
+  {
     path: '/:pathMatch(.*)*',
     name: 'not-found',
     component: () => import('@/views/NotFoundView.vue'),

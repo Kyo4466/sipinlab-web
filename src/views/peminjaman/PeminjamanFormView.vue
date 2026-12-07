@@ -101,11 +101,28 @@ onMounted(async () => {
           <strong>{{ alatTerpilih.jumlah_tersedia }}</strong> dari {{ alatTerpilih.jumlah_total }}
         </div>
 
-        <BaseInput v-model="form.nama_peminjam" label="Nama peminjam" :error="errors.nama_peminjam" required />
+        <BaseInput
+          v-model="form.nama_peminjam"
+          label="Nama peminjam"
+          :error="errors.nama_peminjam"
+          required
+        />
         <BaseInput v-model="form.nim" label="NIM" :error="errors.nim" required />
-        <BaseInput v-model="form.jumlah" label="Jumlah unit" type="number" :error="errors.jumlah" required />
+        <BaseInput
+          v-model="form.jumlah"
+          label="Jumlah unit"
+          type="number"
+          :error="errors.jumlah"
+          required
+        />
         <div></div>
-        <BaseInput v-model="form.tanggal_pinjam" label="Tanggal pinjam" type="date" :error="errors.tanggal_pinjam" required />
+        <BaseInput
+          v-model="form.tanggal_pinjam"
+          label="Tanggal pinjam"
+          type="date"
+          :error="errors.tanggal_pinjam"
+          required
+        />
         <BaseInput
           v-model="form.tanggal_kembali_rencana"
           label="Rencana kembali"

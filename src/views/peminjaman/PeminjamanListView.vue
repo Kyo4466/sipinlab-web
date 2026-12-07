@@ -1,11 +1,12 @@
-<!-- src/views/peminjaman/PeminjamanListView.vue -->
+<!-- src/views/peminjaman/PeminjamanListView.vue (versi tugas mandiri) -->
 <script setup>
 import { onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useToastStore } from '@/stores/toast'
 import { getPeminjaman, kembalikanPeminjaman } from '@/services/peminjamanService'
 import { pesanGalat } from '@/utils/errors'
-import { formatTanggal } from '@/utils/format'
+import { formatTanggal, hariTerlambat, tanggalInput } from '@/utils/format'
+import { buatCsv, unduhCsv } from '@/utils/csv'
 import AppIcon from '@/components/base/AppIcon.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseInput from '@/components/base/BaseInput.vue'
@@ -29,7 +30,8 @@ const meta = ref({ current_page: 1, last_page: 1, total: 0 })
 const filter = reactive({ status: '', search: '', page: 1 })
 const loading = ref(false)
 const galat = ref('')
-const prosesId = ref(null) // id baris yang sedang diproses pengembaliannya
+const prosesId = ref(null)
+const mengunduh = ref(false)
 
 async function muat() {
   loading.value = true
@@ -51,7 +53,6 @@ function pilihTab(status) {
   muat()
 }
 
-// Debounce pencarian 400 ms
 let penunda
 watch(
   () => filter.search,
@@ -65,7 +66,8 @@ watch(
 )
 
 async function kembalikan(p) {
-  if (!confirm(`Catat pengembalian ${p.jumlah} unit ${p.alat.nama} dari ${p.nama_peminjam}?`)) return
+  if (!confirm(`Catat pengembalian ${p.jumlah} unit ${p.alat.nama} dari ${p.nama_peminjam}?`))
+    return
   prosesId.value = p.id
   try {
     const hasil = await kembalikanPeminjaman(p.id)
@@ -75,6 +77,72 @@ async function kembalikan(p) {
     toast.error(pesanGalat(error))
   } finally {
     prosesId.value = null
+  }
+}
+
+// ---- Tugas 1: hari terlambat (hanya untuk yang masih dipinjam) ----
+function telat(p) {
+  return p.status === 'dipinjam' ? hariTerlambat(p.tanggal_kembali_rencana) : 0
+}
+
+// ---- Tugas 3: unduh CSV sesuai tab dan pencarian yang aktif ----
+async function unduh() {
+  mengunduh.value = true
+  try {
+    // Ambil semua halaman (bukan hanya halaman yang tampil)
+    const semua = []
+    let halaman = 1
+    let terakhir = 1
+    do {
+      const hasil = await getPeminjaman({
+        status: filter.status,
+        search: filter.search,
+        page: halaman,
+        per_page: 100,
+      })
+      semua.push(...hasil.data)
+      terakhir = hasil.meta.last_page
+      halaman++
+    } while (halaman <= terakhir)
+
+    if (semua.length === 0) {
+      toast.error('Tidak ada data untuk diunduh.')
+      return
+    }
+
+    const baris = [
+      [
+        'Kode',
+        'Nama Peminjam',
+        'NIM',
+        'Alat',
+        'Jumlah',
+        'Tgl Pinjam',
+        'Rencana Kembali',
+        'Tgl Kembali',
+        'Status',
+        'Terlambat (hari)',
+      ],
+      ...semua.map((p) => [
+        p.kode,
+        p.nama_peminjam,
+        p.nim,
+        p.alat?.nama,
+        p.jumlah,
+        p.tanggal_pinjam,
+        p.tanggal_kembali_rencana,
+        p.tanggal_kembali ?? '',
+        p.terlambat ? 'terlambat' : p.status,
+        telat(p),
+      ]),
+    ]
+    const nama = `peminjaman-${filter.status || 'semua'}-${tanggalInput()}.csv`
+    unduhCsv(nama, buatCsv(baris))
+    toast.success(`${semua.length} data diunduh.`)
+  } catch (error) {
+    toast.error(pesanGalat(error))
+  } finally {
+    mengunduh.value = false
   }
 }
 
@@ -88,9 +156,14 @@ onMounted(muat)
         <h1>Peminjaman</h1>
         <p>Catat dan pantau peminjaman alat.</p>
       </div>
-      <BaseButton @click="router.push('/peminjaman/tambah')">
-        <AppIcon name="plus" :size="18" /> Catat Peminjaman
-      </BaseButton>
+      <div class="header-actions">
+        <BaseButton variant="secondary" :loading="mengunduh" @click="unduh">
+          <AppIcon name="download" :size="18" /> Unduh CSV
+        </BaseButton>
+        <BaseButton @click="router.push('/peminjaman/tambah')">
+          <AppIcon name="plus" :size="18" /> Catat Peminjaman
+        </BaseButton>
+      </div>
     </div>
 
     <section class="card">
@@ -108,7 +181,10 @@ onMounted(muat)
       </div>
 
       <div class="toolbar">
-        <BaseInput v-model="filter.search" placeholder="Cari kode, nama peminjam, NIM, atau alat…" />
+        <BaseInput
+          v-model="filter.search"
+          placeholder="Cari kode, nama peminjam, NIM, atau alat…"
+        />
       </div>
 
       <AlertMessage :message="galat" />
@@ -122,13 +198,16 @@ onMounted(muat)
               <th>Alat</th>
               <th>Tgl pinjam</th>
               <th>Rencana kembali</th>
+              <th class="text-right">Terlambat (hari)</th>
               <th>Status</th>
               <th class="text-right">Aksi</th>
             </tr>
           </thead>
           <tbody :class="{ memuat: loading }">
             <tr v-for="p in daftar" :key="p.id">
-              <td><code>{{ p.kode }}</code></td>
+              <td>
+                <code>{{ p.kode }}</code>
+              </td>
               <td>
                 <strong>{{ p.nama_peminjam }}</strong>
                 <div class="text-muted">{{ p.nim }}</div>
@@ -143,9 +222,21 @@ onMounted(muat)
                   Kembali {{ formatTanggal(p.tanggal_kembali) }}
                 </div>
               </td>
+              <td class="text-right">
+                <strong v-if="telat(p) > 0" class="telat">{{ telat(p) }} hari</strong>
+                <span v-else class="text-muted">–</span>
+              </td>
               <td><StatusBadge :value="p.terlambat ? 'terlambat' : p.status" /></td>
               <td>
                 <div class="actions">
+                  <BaseButton
+                    variant="ghost"
+                    size="sm"
+                    title="Cetak bukti"
+                    @click="router.push(`/peminjaman/${p.id}/cetak`)"
+                  >
+                    Cetak
+                  </BaseButton>
                   <BaseButton
                     v-if="p.status === 'dipinjam'"
                     variant="secondary"
@@ -172,6 +263,11 @@ onMounted(muat)
 </template>
 
 <style scoped>
+.header-actions {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
 .tabs {
   display: flex;
   gap: var(--space-1);
@@ -195,6 +291,9 @@ onMounted(muat)
 }
 .memuat {
   opacity: 0.5;
+}
+.telat {
+  color: var(--color-danger);
 }
 code {
   white-space: nowrap;

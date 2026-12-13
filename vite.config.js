@@ -32,6 +32,16 @@ export default defineConfig({
             purpose: 'maskable',
           },
         ],
+        // ===== TUGAS 1: pintasan saat ikon aplikasi ditekan lama / diklik kanan =====
+        shortcuts: [
+          {
+            name: 'Catat Peminjaman',
+            short_name: 'Pinjam',
+            description: 'Catat peminjaman alat baru',
+            url: '/peminjaman/tambah',
+            icons: [{ src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
+          },
+        ],
       },
       workbox: {
         // Semua aset hasil build disimpan di tembolok (precache)
@@ -39,8 +49,20 @@ export default defineConfig({
         // Rute SPA (/alat, /peminjaman, ...) tetap terbuka saat luring
         navigateFallback: '/index.html',
         runtimeCaching: [
+          // ===== TUGAS 2: kategori memakai StaleWhileRevalidate =====
+          // HARUS di atas aturan umum, karena Workbox memakai aturan pertama yang cocok.
           {
-            // Permintaan GET ke API: coba jaringan dulu, bila gagal pakai tembolok
+            urlPattern: ({ url, request }) =>
+              url.pathname === '/api/kategori' && request.method === 'GET',
+            handler: 'StaleWhileRevalidate',
+            options: {
+              cacheName: 'sipinlab-kategori',
+              expiration: { maxEntries: 5, maxAgeSeconds: 60 * 60 * 24 * 7 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+          // Aturan umum: GET ke API lain, coba jaringan dulu
+          {
             urlPattern: ({ url, request }) =>
               url.pathname.startsWith('/api/') && request.method === 'GET',
             handler: 'NetworkFirst',

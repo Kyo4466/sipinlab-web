@@ -11,14 +11,6 @@ export const useAuthStore = defineStore('auth', () => {
   const isLoggedIn = computed(() => Boolean(token.value))
   const isAdmin = computed(() => user.value?.role === 'admin')
 
-  // Inisial untuk avatar: "Admin Laboratorium" -> "AL"; satu kata "Budi" -> "BU"
-  const inisial = computed(() => {
-    const kata = (user.value?.name ?? '').trim().split(/\s+/).filter(Boolean)
-    if (kata.length === 0) return ''
-    if (kata.length === 1) return kata[0].slice(0, 2).toUpperCase()
-    return (kata[0][0] + kata[1][0]).toUpperCase()
-  })
-
   async function login(email, password) {
     const hasil = await authService.login(email, password)
     token.value = hasil.token
@@ -36,8 +28,14 @@ export const useAuthStore = defineStore('auth', () => {
       user.value = null
       localStorage.removeItem('sipinlab_token')
       localStorage.removeItem('sipinlab_user')
+
+      // ===== TUGAS 3: hapus data API di cache agar tidak terbaca pengguna berikutnya =====
+      if ('caches' in window) {
+        await caches.delete('sipinlab-api')
+        await caches.delete('sipinlab-kategori')
+      }
     }
   }
 
-  return { token, user, isLoggedIn, isAdmin, inisial, login, logout }
+  return { token, user, isLoggedIn, isAdmin, login, logout }
 })
